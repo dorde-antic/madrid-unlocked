@@ -1,0 +1,33 @@
+# Implementation plan
+
+## 1. Data and foundation
+Inspect source schemas, CRS, licensing, grouping and administrative boundaries. Scaffold strict TypeScript/Vite, checks and reproducible offline preprocessing with optional explicit source refresh.
+Acceptance: local normalized stations, real track geometries and one valid nonoverlapping radius-limited territory per physical station; source IDs, aliases, metadata and retrieval dates preserved; dataset tests and all checks pass.
+
+## 2. Map
+Render muted OpenFreeMap, actual tracks, territories, markers, zoom-dependent labels, optional district boundaries and selected-station highlighting in a stable MapLibre instance.
+Acceptance: pan/zoom, click markers/territories, center selected results; visible attribution; graceful loading/error handling; all checks pass.
+
+## 3. Exploration
+Add station details and three reversible states, local-only versioned persistence and first-discovery dates. Animate reveal while respecting reduced motion.
+Acceptance: only unlocked stations reveal territory; map and statistics update immediately; refresh restores state; all checks pass.
+
+## 4. Discovery and progress
+Add accent-insensitive search, line/status/municipality filters, per-line and global station/area statistics, validated JSON import/export and confirmed reset.
+Acceptance: interchange counts, import atomicity, unknown IDs, corrupt storage, search and state transitions covered by tests; all checks pass.
+
+## 5. Polish
+Complete Spanish/English UI, light/dark themes, compact desktop panel, mobile details sheet, keyboard and touch accessibility.
+Acceptance: desktop/mobile browser checks, reduced motion, readable labels, useful error states; all automated checks pass.
+
+## 6. Delivery
+Document provenance, limitations, data refresh, commands and architecture; add GitHub Pages CI with subpath support.
+Acceptance: clean install/check/build workflow, production subpath assets verified, no runtime CRTM requests, no fabricated production data, no push/deployment performed.
+
+## Investigation notes
+- Official catalog resolves to ArcGIS item 0a6c45e7bdd94679b67a2ae662c8838b, M4_Red FeatureServer.
+- Service geometry CRS: EPSG:25830, metres. Station geometry differs from legacy X/Y attributes; geometry is authoritative for this pipeline.
+- Initial snapshot: 293 station records, 560 track segments, source FECHAACTUAL 20260529; retrieved 2026-12-06. Counts of physical stations must be derived after grouping.
+- CODIGOCTMESTACIONREDMETRO groups line-specific stations; CODIGOINTERCAMBIADOR can group unrelated stations (e.g. Callao/Santo Domingo), so is not a deduplication key.
+- Madrid district and neighborhood downloads are TopoJSON; inspect their transform before conversion.
+- CRTM license requires linked Powered by CRTM, disclosure of transformed data, preserved update metadata and no endorsement implication. Review freshness before deployment.
