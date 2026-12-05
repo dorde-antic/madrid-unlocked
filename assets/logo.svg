@@ -8,6 +8,31 @@
 
     .tagline {
       fill: #656d76;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 17px;
+      text-anchor: middle;
+    }
+
+    .spanish {
+      opacity: 1;
+      animation: spanish 7s infinite;
+    }
+
+    .english {
+      opacity: 0;
+      animation: english 7s infinite;
+    }
+
+    @keyframes spanish {
+      0%, 42.857%  { opacity: 1; }
+      50%, 92.857% { opacity: 0; }
+      100%         { opacity: 1; }
+    }
+
+    @keyframes english {
+      0%, 42.857%  { opacity: 0; }
+      50%, 92.857% { opacity: 1; }
+      100%         { opacity: 0; }
     }
 
     @media (prefers-color-scheme: dark) {
@@ -19,6 +44,18 @@
         fill: #9198a1;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spanish {
+        animation: none;
+        opacity: 1;
+      }
+
+      .english {
+        animation: none;
+        opacity: 0;
+      }
+    }
   </style>
 
   <text x="300" y="52"
@@ -28,12 +65,12 @@
         font-weight="700"
         letter-spacing="-2"><tspan class="word">madrid</tspan><tspan fill="#35a477">unlocked.</tspan></text>
 
-  <text x="300" y="85"
-        text-anchor="middle"
-        font-family="Arial, Helvetica, sans-serif"
-        font-size="17"
-        class="tagline">
+  <text x="300" y="85" class="tagline spanish">
     Descubre Madrid, estación a estación.
+  </text>
+
+  <text x="300" y="85" class="tagline english">
+    Discover Madrid, station by station.
   </text>
 
 </svg>
