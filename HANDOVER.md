@@ -87,3 +87,24 @@ All 22 tests, lint, typecheck and production build pass. New recovery tests cove
 idle without successful data and another failure interrupting recovery. Actual
 browser fault injection for WebGL and remote tile outages remains to be verified;
 the automated recovery tests do not exercise a real graphics context. No push.
+
+## Accessibility polish
+
+Added a first-tab search shortcut, focus placement when opening exploration and
+progress, Escape handling, and focus restoration to station results (including
+remounted mobile results) or search when a result has been filtered away. Map
+selections return focus to the canvas. Progress bars have accessible labels,
+results announce count changes, and section buttons expose their pressed state.
+Controls and map attribution now have larger targets, secondary text has stronger
+contrast in both themes, and bright line badges use black text. Added forced-color
+borders and selected-control outlines.
+
+Browser checks at desktop and 390 × 844: keyboard Enter opens station details;
+Escape restores the station result, including after mobile panel unmount. Closing
+and reopening exploration restores focus and places it in search. Reset opens on
+Cancel; Escape dismisses it and restores Reset focus without changing progress.
+No horizontal document overflow at the phone viewport. Checked visible control
+sizes, corrected the attribution target, and restored the original theme/viewport.
+Core secondary-text contrast calculations exceed 4.5:1. All 22 tests, lint,
+typecheck and production build pass. Screen-reader and physical-device testing
+remain recommended; this is not a full accessibility conformance certification.

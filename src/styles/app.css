@@ -7,3 +7,32 @@
 .district-progress button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;width:100%;padding:8px 4px;text-align:left;border:0;font-size:13px}
 .district-progress progress{grid-column:1/-1}
 .district-filter{display:inline-flex;align-items:center;gap:8px;margin-top:8px;background:var(--green-soft);color:var(--green);font-size:13px}
+/* Keyboard access and comfortably sized controls in both themes. */
+.skip-link{position:fixed;left:12px;top:-100px;z-index:30;background:var(--surface);color:var(--ink)}
+.skip-link:focus{top:12px}
+.app-shell button,.app-shell .icon-button,.app-shell summary,.app-shell select{min-height:44px}
+.app-shell .icon-button,.search-box button{min-width:44px;min-height:44px}
+.app-shell .settings label{min-height:44px}
+.maplibregl-ctrl-group button{width:44px!important;height:44px!important}
+.station-details:focus-visible,#progress-heading:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.line-badge{text-shadow:none}
+:root{--muted:#52645a;--border:#b2beb5}
+[data-theme=dark]{--muted:#b7c8bd;--border:#758a7b}
+.primary-button,.primary-button:hover{background:#107d59;color:#fff}
+.danger-button,.danger-button:hover{background:#a33b32;color:#fff}
+[data-theme=dark] .danger{color:#ffafa6}
+[data-theme=dark] .brand-mark{background:#107d59}
+.result-name{font-size:14px}.result-name small{font-size:12px}
+.status-controls button,.status-explanation,.location,.select-wrap select,.settings summary{font-size:14px}
+.search-box input::placeholder{color:var(--muted);opacity:1}
+.progress-hero #progress-heading{margin:0;font-size:12px}
+@media(max-width:760px){
+ .topbar{gap:2px;padding:0 6px}.brand{gap:5px}.brand h1{font-size:12px}.brand-mark{display:none}
+ .header-actions .icon-button,.menu-button{min-width:44px;padding:8px}.header-progress{min-width:54px;margin-left:auto}
+ .app-shell .panel-tabs .collapse{min-width:44px}
+ .status-controls button{font-size:12px}
+ .station-details{max-height:58dvh}
+}
+@media(forced-colors:active){button,select,.search-box,.station-details,.explorer-panel{border:1px solid CanvasText}.status-controls button[aria-pressed=true],.panel-tabs button[aria-pressed=true]{outline:2px solid Highlight}.line-badge{border:1px solid CanvasText}}
+.app-shell .maplibregl-ctrl-attrib-button{width:44px;min-width:44px;height:44px}
+.maplibregl-ctrl-attrib.maplibregl-compact{min-width:44px;min-height:44px;padding-right:44px}

@@ -64,3 +64,11 @@ Implemented guarded initialization, retry, context loss/restoration handling and
 transient loading-error recovery, with bilingual fallback guidance. All 22 tests,
 lint, typecheck and production build pass. Browser fault-injection acceptance for
 WebGL and tile failures remains open.
+
+## Accessibility delivery
+
+Keyboard search shortcut, panel/detail focus restoration, Escape handling,
+progress labels, result announcements, contrast and larger touch targets delivered.
+Desktop and 390 × 844 keyboard/focus flows and reset cancellation verified in the
+browser. All 22 tests, lint, typecheck and production build pass. Dedicated screen
+reader and physical-device checks remain outside this verification.
