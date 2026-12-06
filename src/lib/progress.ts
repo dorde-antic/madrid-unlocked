@@ -20,6 +20,13 @@ export function changeStatus(save:Save,id:string,status:Status,now=new Date().to
  const discoveredAt=status==='UNLOCKED'?(previous?.discoveredAt||now):undefined;
  return {...save,stations:{...save.stations,[id]:{status,...(discoveredAt?{discoveredAt}:{})}}};
 }
+export interface StationEdit {id:string;previous:Visit|undefined}
+export function undoStationEdit(save:Save,{id,previous}:StationEdit):Save{
+ const stations={...save.stations};
+ if(previous)stations[id]=previous;
+ else delete stations[id];
+ return {...save,stations};
+}
 export function areaProgress(stations:Station[],save:Save,field:'district'|'neighborhood'){
  const groups=new Map<string,{name:string;total:number;unlocked:number}>();
  for(const station of stations){

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {areaProgress,emptySave,changeStatus,statistics,parseSave,filterStations} from '../src/lib/progress';
+import {undoStationEdit,areaProgress,emptySave,changeStatus,statistics,parseSave,filterStations} from '../src/lib/progress';
 import type {Station} from '../src/types';
 const stations:Station[]=[{id:'a',name:'ÓPERA',aliases:['ÓPERA'],sourceIds:['a'],coordinates:[-3.7,40.4],lines:['2','R'],municipality:'MADRID',municipalityCode:'079',district:null,neighborhood:null,area:100},{id:'b',name:'SOL',aliases:['SOL'],sourceIds:['b'],coordinates:[-3.7,40.4],lines:['2'],municipality:'MADRID',municipalityCode:'079',district:null,neighborhood:null,area:300}];
 describe('exploration and persistence',()=>{
@@ -58,4 +58,15 @@ it('counts neighborhood progress within the selected district independently of t
  expect(areaProgress(districtStations,save,'neighborhood')).toEqual([{name:'Palacio',total:2,unlocked:1}]);
  expect(filterStations(network,save,'','','LOCKED','','Centro','Palacio')).toEqual([districtStations[1]]);
  expect(filterStations(network,save,'','','','','Centro')).toEqual(districtStations);
+});
+
+it('undo restores the exact visit and leaves newer preferences and other stations intact',()=>{
+ const first=changeStatus(emptySave(),'a','UNLOCKED','2026-01-03T10:00:00Z');
+ const removed=changeStatus(first,'a','LOCKED');
+ const other=changeStatus({...removed,language:'en'},'b','PASSED');
+ const restored=undoStationEdit(other,{id:'a',previous:first.stations.a});
+ expect(restored.stations.a).toEqual(first.stations.a);
+ expect(restored.language).toBe('en');
+ expect(restored.stations.b.status).toBe('PASSED');
+ expect(undoStationEdit(restored,{id:'a',previous:undefined}).stations).toEqual({b:{status:'PASSED'}});
 });

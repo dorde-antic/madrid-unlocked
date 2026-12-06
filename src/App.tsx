@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown,Download,Globe,MapPin,Menu,Moon,Search,Sun,TrainFront,Trash2,Upload,X,LockKeyhole,Footprints,Github,Layers} from 'lucide-react';
 import MetroMap from './features/map/MetroMap';
 import type {Data,Save,Status,Station} from './types';
-import {areaProgress,changeStatus,emptySave,filterStations,parseSave,statistics,STORAGE_KEY} from './lib/progress';
+import {areaProgress,changeStatus,emptySave,filterStations,parseSave,statistics,undoStationEdit,type StationEdit,STORAGE_KEY} from './lib/progress';
 import {es,en} from './locales';
 const statuses:Status[]=['LOCKED','PASSED','UNLOCKED'];
 function Badge({id,data}:{id:string;data:Data}){return <span className="line-badge" style={{background:data.network.lines.find(l=>l.id===id)?.color}}>{id}</span>;}
@@ -12,9 +12,11 @@ function Explorer({data}:{data:Data}){
  const [save,setSave]=useState<Save>(initial.save),[blocked,setBlocked]=useState(initial.corrupt),[storageError,setStorageError]=useState(false);
  const [selectedId,setSelectedId]=useState<string>(),[panel,setPanel]=useState(()=>window.innerWidth>760),[tab,setTab]=useState<'explore'|'progress'>('explore');
  const [query,setQuery]=useState(''),[line,setLine]=useState(''),[status,setStatus]=useState(''),[city,setCity]=useState(''),[district,setDistrict]=useState('');
+ const [cameraTarget,setCameraTarget]=useState<Station>();
  const [neighborhood,setNeighborhood]=useState('');
  const [layers,setLayers]=useState({territories:true,tracks:true,districts:false});
  const [message,setMessage]=useState<'importError'|'importSuccess'|null>(null),[confirmation,setConfirmation]=useState<'reset'|'import'|null>(null),[pending,setPending]=useState<Save>();
+ const undoHistory=useRef<StationEdit[]>([]);
  const dialog=useRef<HTMLDialogElement>(null),importInput=useRef<HTMLInputElement>(null),details=useRef<HTMLElement>(null);
  const t=save.language==='es'?es:en;
  const stats=useMemo(()=>statistics(data.network.stations,save),[data,save]);
@@ -30,15 +32,39 @@ function Explorer({data}:{data:Data}){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(save));setStorageError(false);}catch{setStorageError(true);}
  },[save,blocked]);
  useEffect(()=>{if(confirmation)dialog.current?.showModal();else dialog.current?.close();},[confirmation]);
- function select(id:string){setSelectedId(id);if(window.innerWidth<=760)setPanel(false);}
- function selectFromList(s:Station){select(s.id);requestAnimationFrame(()=>details.current?.focus());}
+ useEffect(()=>{
+  function handleUndo(event:KeyboardEvent){
+   if(blocked||confirmation||event.defaultPrevented||event.isComposing||event.key.toLowerCase()!=='z')return;
+   if(!(event.metaKey||event.ctrlKey)||event.altKey||event.shiftKey)return;
+   const target=event.target;
+   if(target instanceof HTMLElement&&(target.isContentEditable||target.closest('input, textarea, select')))return;
+   const edit=undoHistory.current.pop();
+   if(!edit)return;
+   event.preventDefault();
+   setSave(current=>undoStationEdit(current,edit));
+  }
+  window.addEventListener('keydown',handleUndo);
+  return ()=>window.removeEventListener('keydown',handleUndo);
+ },[blocked,confirmation]);
+ function setStationStatus(id:string,status:Status){
+  const previous=save.stations[id];
+  if(blocked||(previous?.status??'LOCKED')===status)return;
+  undoHistory.current.push({id,previous});
+  setSave(current=>changeStatus(current,id,status));
+ }
+ function select(id:string){setCameraTarget(undefined);setSelectedId(id);if(window.innerWidth<=760)setPanel(false);}
+ function toggleDiscoveryOnMap(id:string){
+  select(id);
+  setStationStatus(id,save.stations[id]?.status==='UNLOCKED'?'LOCKED':'UNLOCKED');
+ }
+ function selectFromList(s:Station){select(s.id);setCameraTarget(s);requestAnimationFrame(()=>details.current?.focus());}
  function exportSave(){const url=URL.createObjectURL(new Blob([JSON.stringify(save,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`madrid-unlocked-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function importSave(file:File|undefined){if(!file)return;try{if(file.size>2_000_000)throw Error();setPending(parseSave(await file.text(),knownIds));setConfirmation('import');setMessage(null);}catch{setMessage('importError');}finally{if(importInput.current)importInput.current.value='';}}
- function confirm(){if(confirmation==='reset'){setSave(s=>({...s,stations:{}}));setMessage(null);}else if(pending){setSave(pending);setMessage('importSuccess');}setBlocked(false);setPending(undefined);setConfirmation(null);}
+ function confirm(){undoHistory.current=[];if(confirmation==='reset'){setSave(s=>({...s,stations:{}}));setMessage(null);}else if(pending){setSave(pending);setMessage('importSuccess');}setBlocked(false);setPending(undefined);setConfirmation(null);}
  function clearDistrict(){setDistrict('');setNeighborhood('');}
  function clearFilters(){setQuery('');setLine('');setStatus('');setCity('');clearDistrict();}
  return <main className="app-shell">
-  <MetroMap data={data} save={save} selected={selected} visibleIds={visibleIds} layers={layers} onSelect={select} text={t}/>
+  <MetroMap data={data} save={save} selected={selected} visibleIds={visibleIds} layers={layers} cameraTarget={cameraTarget} onSelect={select} onToggleDiscovery={toggleDiscoveryOnMap} text={t}/>
   <header className="topbar">
    <button className="icon-button menu-button" aria-label={t.menu} aria-expanded={panel} onClick={()=>setPanel(p=>!p)}><Menu size={21}/></button>
    <div className="brand"><span className="brand-mark"><MapPin size={22} strokeWidth={2.2}/></span><div><h1>MADRID <span>UNLOCKED</span></h1><p>{t.tagline}</p></div></div>
@@ -83,7 +109,7 @@ function Explorer({data}:{data:Data}){
   {selected?<section className={`station-details ${currentStatus.toLowerCase()}`} ref={details} tabIndex={-1} aria-label={t.details}>
    <div className="sheet-handle"/><div className="details-top"><span className="eyebrow">{t.details}</span><button className="icon-button" aria-label={t.close} onClick={()=>setSelectedId(undefined)}><X size={19}/></button></div>
    <div className="badges details-badges">{selected.lines.map(id=><Badge key={id} id={id} data={data}/>)}</div><h2>{selected.name}</h2><p className="location"><MapPin size={15}/>{[selected.neighborhood,selected.district,selected.municipality].filter(Boolean).join(' · ')}</p>
-   <div className="status-controls">{statuses.map((s,i)=>{const Icon=[LockKeyhole,TrainFront,Footprints][i];return <button key={s} aria-pressed={currentStatus===s} className={`${s.toLowerCase()} ${currentStatus===s?'chosen':''}`} disabled={blocked} onClick={()=>setSave(previous=>changeStatus(previous,selected.id,s))}><Icon size={20}/><span>{t[s]}</span>{currentStatus===s&&<Check size={13} className="status-check"/>}</button>;})}</div>
+   <div className="status-controls">{statuses.map((s,i)=>{const Icon=[LockKeyhole,TrainFront,Footprints][i];return <button key={s} aria-pressed={currentStatus===s} className={`${s.toLowerCase()} ${currentStatus===s?'chosen':''}`} disabled={blocked} onClick={()=>setStationStatus(selected.id,s)}><Icon size={20}/><span>{t[s]}</span>{currentStatus===s&&<Check size={13} className="status-check"/>}</button>;})}</div>
    <p className="status-explanation">{t[currentStatus==='LOCKED'?'lockedHelp':currentStatus==='PASSED'?'passedHelp':'unlockedHelp']}</p>
    {save.stations[selected.id]?.discoveredAt&&<p className="discovery-date">{t.discovered}: {new Date(save.stations[selected.id].discoveredAt!).toLocaleDateString(save.language)}</p>}
   </section>:<div className="map-intro"><span className="intro-icon"><Footprints size={22}/></span><div><strong>{t.choose}</strong><p>{t.chooseHelp}</p></div></div>}

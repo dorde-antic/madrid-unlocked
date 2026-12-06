@@ -5,12 +5,13 @@ import type {Data,Save,Station} from '../../types';
 import type {Copy} from '../../locales';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {createRecovery} from './recovery';
-interface Props {data:Data;save:Save;selected:Station|undefined;visibleIds:string[];layers:{territories:boolean;tracks:boolean;districts:boolean};onSelect:(id:string)=>void;text:Copy}
+interface Props {data:Data;save:Save;selected:Station|undefined;cameraTarget:Station|undefined;visibleIds:string[];layers:{territories:boolean;tracks:boolean;districts:boolean};onSelect:(id:string)=>void;onToggleDiscovery:(id:string)=>void;text:Copy}
 const color:ExpressionSpecification=['match',['coalesce',['feature-state','status'],'LOCKED'],'UNLOCKED','#15976c','PASSED','#d28b19','#828b88'];
-export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,text}:Props){
- const container=useRef<HTMLDivElement>(null),map=useRef<MapType|null>(null),select=useRef(onSelect);
+export default function MetroMap({data,save,selected,cameraTarget,visibleIds,layers,onSelect,onToggleDiscovery,text}:Props){
+ const container=useRef<HTMLDivElement>(null),map=useRef<MapType|null>(null),select=useRef(onSelect),toggleDiscovery=useRef(onToggleDiscovery);
  const [ready,setReady]=useState(false),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
  select.current=onSelect;
+ toggleDiscovery.current=onToggleDiscovery;
  useEffect(()=>{
   if(!container.current)return;
   setReady(false);setError(false);
@@ -44,6 +45,12 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
    m.addLayer({id:'station-halo',type:'circle',source:'stations',paint:{'circle-radius':13,'circle-color':'#11966b','circle-opacity':['case',['boolean',['feature-state','selected'],false],0.25,0]}});
    m.addLayer({id:'station-points',type:'circle',source:'stations',paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,3,14,6],'circle-color':color,'circle-stroke-color':'#fff','circle-stroke-width':1.8}});
    m.addLayer({id:'station-labels',type:'symbol',source:'stations',minzoom:12.8,layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11,'text-offset':[0,1.3],'text-anchor':'top'},paint:{'text-color':'#263c32','text-halo-color':'#fff','text-halo-width':2}});
+   m.on('dblclick','territory-fill',event=>{
+    const id=event.features?.[0]?.id;
+    if(id===undefined)return;
+    event.preventDefault();
+    toggleDiscovery.current(String(id));
+   });
    for(const layer of ['station-points','territory-fill']){
     m.on('click',layer,e=>{const id=e.features?.[0]?.id;if(id)select.current(String(id));});
     m.on('mouseenter',layer,()=>{m.getCanvas().style.cursor='pointer';});m.on('mouseleave',layer,()=>{m.getCanvas().style.cursor='';});
@@ -77,6 +84,6 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
   for(const [key,ids] of Object.entries({territories:['territory-fill','territory-border'],tracks:['metro-tracks'],districts:['district-boundary']}))for(const id of ids)m.setLayoutProperty(id,'visibility',layers[key as keyof typeof layers]?'visible':'none');
   for(const id of ['station-points','station-halo','station-labels','territory-fill','territory-border'])m.setFilter(id,['in',['get','id'],['literal',visibleIds]]);
  },[ready,layers,visibleIds]);
- useEffect(()=>{if(ready&&selected)map.current?.easeTo({center:selected.coordinates,zoom:Math.max(map.current.getZoom(),14),duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});},[ready,selected]);
+ useEffect(()=>{if(ready&&cameraTarget)map.current?.easeTo({center:cameraTarget.coordinates,zoom:Math.max(map.current.getZoom(),14),duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});},[ready,cameraTarget]);
  return <><div className={`map-canvas ${save.theme==='dark'?'map-dark':''}`} ref={container} aria-label={text.mapTitle}/>{!ready&&!error&&<div className="map-message" role="status">{text.mapLoading}</div>}{error&&<div className="map-message" role="alert"><span>{text.mapError} {text.mapFallback}</span> <button onClick={()=>{setReady(false);setAttempt(a=>a+1);}}>{text.retry}</button></div>}</>;
 }
