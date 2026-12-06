@@ -5,11 +5,11 @@ export const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u0
 const object=(value:unknown):value is Record<string,unknown>=>typeof value==='object'&&value!==null&&!Array.isArray(value);
 export function parseSave(text:string,knownIds:Set<string>):Save{
  const raw:unknown=JSON.parse(text);
- if(!object(raw)||raw.version!==1||!object(raw.stations)||!['light','dark'].includes(String(raw.theme))||!['es','en'].includes(String(raw.language)))throw Error('Invalid save schema');
+ if(!object(raw)||raw.version!==1||!object(raw.stations)||typeof raw.theme!=='string'||!['light','dark'].includes(raw.theme)||typeof raw.language!=='string'||!['es','en'].includes(raw.language))throw Error('Invalid save schema');
  const stations:Record<string,Visit>={};
  for(const [id,value] of Object.entries(raw.stations)){
   if(!knownIds.has(id))throw Error(`Unknown station: ${id}`);
-  if(!object(value)||!['LOCKED','PASSED','UNLOCKED'].includes(String(value.status)))throw Error('Invalid station status');
+  if(!object(value)||typeof value.status!=='string'||!['LOCKED','PASSED','UNLOCKED'].includes(value.status))throw Error('Invalid station status');
   if(value.discoveredAt!==undefined&&(typeof value.discoveredAt!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(value.discoveredAt)||!Number.isFinite(Date.parse(value.discoveredAt))))throw Error('Invalid discovery date');
   stations[id]={status:value.status as Status,...(value.discoveredAt?{discoveredAt:value.discoveredAt as string}:{})};
  }
@@ -26,9 +26,18 @@ export function statistics(stations:Station[],save:Save){
  const totalArea=stations.reduce((sum,s)=>sum+s.area,0);
  const lineIds=[...new Set(stations.flatMap(s=>s.lines))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const lines=lineIds.map(id=>({id,total:stations.filter(s=>s.lines.includes(id)).length,unlocked:unlocked.filter(s=>s.lines.includes(id)).length}));
- return {total:stations.length,unlocked:unlocked.length,passed,remaining:stations.length-unlocked.length-passed,percent:stations.length?100*unlocked.length/stations.length:0,coverage:totalArea?100*unlocked.reduce((sum,s)=>sum+s.area,0)/totalArea:0,lines,completed:lines.filter(l=>l.total===l.unlocked).length};
+ const byDistrict=new Map<string,{name:string;total:number;unlocked:number}>();
+ for(const station of stations){
+  if(!station.district)continue;
+  const district=byDistrict.get(station.district)??{name:station.district,total:0,unlocked:0};
+  district.total++;
+  if(save.stations[station.id]?.status==='UNLOCKED')district.unlocked++;
+  byDistrict.set(station.district,district);
+ }
+ const districts=[...byDistrict.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+ return {districts,total:stations.length,unlocked:unlocked.length,passed,remaining:stations.length-unlocked.length-passed,percent:stations.length?100*unlocked.length/stations.length:0,coverage:totalArea?100*unlocked.reduce((sum,s)=>sum+s.area,0)/totalArea:0,lines,completed:lines.filter(l=>l.total===l.unlocked).length};
 }
-export function filterStations(stations:Station[],save:Save,query:string,line:string,status:string,municipality:string){
+export function filterStations(stations:Station[],save:Save,query:string,line:string,status:string,municipality:string,district=''){
  const q=normalize(query);
- return stations.filter(s=>(!q||normalize(s.name).includes(q))&&(!line||s.lines.includes(line))&&(!status||(save.stations[s.id]?.status||'LOCKED')===status)&&(!municipality||s.municipality===municipality));
+ return stations.filter(s=>(!district||s.district===district)&&(!q||normalize(s.name).includes(q))&&(!line||s.lines.includes(line))&&(!status||(save.stations[s.id]?.status||'LOCKED')===status)&&(!municipality||s.municipality===municipality));
 }

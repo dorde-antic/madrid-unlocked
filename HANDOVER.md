@@ -40,3 +40,6 @@ District and neighborhood names appear in station details. Aggregate progress by
 4. **Complete localization and accessibility checks.** App.tsx always renders initial loading and local-data failure text in Spanish, including for a returning English user. Check keyboard focus after closing station details, map-control localization, mobile overlays, contrast and reduced motion in a browser.
 5. **Close delivery gaps.** Document local commands, the data transformation and license links, and record phase acceptance in IMPLEMENTATION_PLAN.md. Add Pages CI after the subpath smoke check. Keep publication subject to explicit approval.
 
+## Follow-up after the baseline review
+
+The installed dependencies now allow the full check command to run. The baseline and district implementation passed tests, lint, typecheck and production build. The follow-up suite contains 18 passing cases. District progress and drill-down now use the existing station assignments and save format. The validator rejects array-valued theme, language and status fields. Neighborhood summaries and browser acceptance of the district flow are still pending.

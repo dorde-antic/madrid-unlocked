@@ -11,13 +11,13 @@ function Explorer({data}:{data:Data}){
  const [initial]=useState(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);return {save:raw?parseSave(raw,knownIds):emptySave(),corrupt:false};}catch{return {save:emptySave(),corrupt:true};}});
  const [save,setSave]=useState<Save>(initial.save),[blocked,setBlocked]=useState(initial.corrupt),[storageError,setStorageError]=useState(false);
  const [selectedId,setSelectedId]=useState<string>(),[panel,setPanel]=useState(()=>window.innerWidth>760),[tab,setTab]=useState<'explore'|'progress'>('explore');
- const [query,setQuery]=useState(''),[line,setLine]=useState(''),[status,setStatus]=useState(''),[city,setCity]=useState('');
+ const [query,setQuery]=useState(''),[line,setLine]=useState(''),[status,setStatus]=useState(''),[city,setCity]=useState(''),[district,setDistrict]=useState('');
  const [layers,setLayers]=useState({territories:true,tracks:true,districts:false});
  const [message,setMessage]=useState<'importError'|'importSuccess'|null>(null),[confirmation,setConfirmation]=useState<'reset'|'import'|null>(null),[pending,setPending]=useState<Save>();
  const dialog=useRef<HTMLDialogElement>(null),importInput=useRef<HTMLInputElement>(null),details=useRef<HTMLElement>(null);
  const t=save.language==='es'?es:en;
  const stats=useMemo(()=>statistics(data.network.stations,save),[data,save]);
- const filtered=useMemo(()=>filterStations(data.network.stations,save,query,line,status,city),[data,save,query,line,status,city]);
+ const filtered=useMemo(()=>filterStations(data.network.stations,save,query,line,status,city,district),[data,save,query,line,status,city,district]);
  const visibleIds=useMemo(()=>filtered.map(s=>s.id),[filtered]);
  const selected=data.network.stations.find(s=>s.id===selectedId);
  const currentStatus=selected?(save.stations[selected.id]?.status||'LOCKED'):'LOCKED';
@@ -31,7 +31,7 @@ function Explorer({data}:{data:Data}){
  function exportSave(){const url=URL.createObjectURL(new Blob([JSON.stringify(save,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`madrid-unlocked-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function importSave(file:File|undefined){if(!file)return;try{if(file.size>2_000_000)throw Error();setPending(parseSave(await file.text(),knownIds));setConfirmation('import');setMessage(null);}catch{setMessage('importError');}finally{if(importInput.current)importInput.current.value='';}}
  function confirm(){if(confirmation==='reset'){setSave(s=>({...s,stations:{}}));setMessage(null);}else if(pending){setSave(pending);setMessage('importSuccess');}setBlocked(false);setPending(undefined);setConfirmation(null);}
- function clearFilters(){setQuery('');setLine('');setStatus('');setCity('');}
+ function clearFilters(){setQuery('');setLine('');setStatus('');setCity('');setDistrict('');}
  return <main className="app-shell">
   <MetroMap data={data} save={save} selected={selected} visibleIds={visibleIds} layers={layers} onSelect={select} text={t}/>
   <header className="topbar">
@@ -48,15 +48,20 @@ function Explorer({data}:{data:Data}){
      <div className="search-block"><label className="search-box"><Search size={18}/><input aria-label={t.search} placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label={t.clear} onClick={()=>setQuery('')}><X size={15}/></button>}</label>
       <div className="filter-grid"><label className="select-wrap"><select aria-label={t.filterLine} value={line} onChange={e=>setLine(e.target.value)}><option value="">{t.allLines}</option>{data.network.lines.map(l=><option key={l.id} value={l.id}>{l.id==='R'?'R':`L${l.id}`}</option>)}</select><ChevronDown size={14}/></label><label className="select-wrap"><select aria-label={t.filterStatus} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{t.allStates}</option>{statuses.map(s=><option key={s} value={s}>{t[s]}</option>)}</select><ChevronDown size={14}/></label></div>
       <label className="select-wrap city-select"><select aria-label={t.filterCity} value={city} onChange={e=>setCity(e.target.value)}><option value="">{t.allCities}</option>{[...new Set(data.network.stations.map(s=>s.municipality))].sort().map(m=><option key={m}>{m}</option>)}</select><ChevronDown size={14}/></label>
+      {district&&<button className="district-filter" onClick={()=>setDistrict('')} aria-label={t.removeDistrict+' '+district}>{district}<X size={15}/></button>}
      </div>
-     <div className="results-heading"><span>{filtered.length} {t.results}</span>{(query||line||status||city)&&<button className="text-button" onClick={clearFilters}>{t.clear}</button>}</div>
+     <div className="results-heading"><span>{filtered.length} {t.results}</span>{(query||line||status||city||district)&&<button className="text-button" onClick={clearFilters}>{t.clear}</button>}</div>
      <div className="station-list">{filtered.length?filtered.map(s=><button key={s.id} className={`station-result ${selectedId===s.id?'selected':''}`} onClick={()=>selectFromList(s)}><span className={`status-dot ${(save.stations[s.id]?.status||'LOCKED').toLowerCase()}`}/><span className="result-name">{s.name}<small>{s.neighborhood||s.municipality}</small></span><span className="badges">{s.lines.map(id=><Badge key={id} id={id} data={data}/>)}</span><span className="sr-only">{t[save.stations[s.id]?.status||'LOCKED']}</span></button>):<p className="empty-results">{t.noResults}</p>}</div>
     </>:<div className="progress-content">
      <div className="progress-hero"><span className="eyebrow">{t.progress}</span><div className="big-progress">{stats.percent.toFixed(1)}<span>%</span></div><p>{t.stationCompletion}</p><progress value={stats.unlocked} max={stats.total}/><p className="muted">{stats.unlocked} / {stats.total} {t.stations}</p></div>
      <div className="state-totals">{statuses.map((s,i)=><div key={s}><b>{[stats.remaining,stats.passed,stats.unlocked][i]}</b><span><i className={`status-dot ${s.toLowerCase()}`}/>{t[s]}</span></div>)}</div>
      <div className="coverage"><div><span>{t.territoryCoverage}</span><b>{stats.coverage.toFixed(1)}%</b></div><progress value={stats.coverage} max={100}/><p>{t.coverageNote}</p></div>
+     <h2>{t.districts}</h2>
+     <div className="district-progress">{stats.districts.map(d=><button key={d.name} onClick={()=>{
+      clearFilters();setDistrict(d.name);setSelectedId(undefined);setTab('explore');
+     }}><span>{d.name}</span><span>{d.unlocked}/{d.total}</span><progress aria-label={t.stationCompletion+' · '+d.name} value={d.unlocked} max={d.total}/></button>)}</div>
      <h2>{t.lineProgress}<small>{stats.completed} / {stats.lines.length} {t.completed}</small></h2>
-     <div className="line-progress-list">{stats.lines.map(l=><button key={l.id} onClick={()=>{setLine(l.id);setQuery('');setStatus('');setCity('');setTab('explore');}}><Badge id={l.id} data={data}/><progress value={l.unlocked} max={l.total}/><span>{l.unlocked}/{l.total}</span>{l.unlocked===l.total&&<Check size={14}/>}</button>)}</div>
+     <div className="line-progress-list">{stats.lines.map(l=><button key={l.id} onClick={()=>{clearFilters();setLine(l.id);setTab('explore');}}><Badge id={l.id} data={data}/><progress value={l.unlocked} max={l.total}/><span>{l.unlocked}/{l.total}</span>{l.unlocked===l.total&&<Check size={14}/>}</button>)}</div>
     </div>}
     <details className="settings"><summary><Layers size={16}/>{t.layers}<ChevronDown size={15}/></summary><div>{(['territories','tracks','districts'] as const).map(key=><label key={key}><input type="checkbox" checked={layers[key]} onChange={e=>setLayers(l=>({...l,[key]:e.target.checked}))}/>{t[key]}</label>)}</div></details>
     <details className="settings"><summary><Download size={16}/>{t.backup}<ChevronDown size={15}/></summary><div><p>{t.local}</p><div className="backup-actions"><button onClick={exportSave}><Download size={15}/>{t.export}</button><button onClick={()=>importInput.current?.click()}><Upload size={15}/>{t.import}</button></div><button className="text-button danger" onClick={()=>setConfirmation('reset')}><Trash2 size={14}/>{t.reset}</button></div></details>

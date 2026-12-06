@@ -31,3 +31,7 @@ Acceptance: clean install/check/build workflow, production subpath assets verifi
 - CODIGOCTMESTACIONREDMETRO groups line-specific stations; CODIGOINTERCAMBIADOR can group unrelated stations (e.g. Callao/Santo Domingo), so is not a deduplication key.
 - Madrid district and neighborhood downloads are TopoJSON; inspect their transform before conversion.
 - CRTM license requires linked Powered by CRTM, disclosure of transformed data, preserved update metadata and no endorsement implication. Review freshness before deployment.
+
+## District progress delivery
+
+Implemented station-based completion for districts with assigned stations, district drill-down and combined status filtering. Covered interchange counting, unassigned stations, reversing progress and array-valued import fields with regression tests. Tests, lint, typecheck and production build pass. Browser acceptance of the new panel is pending.

@@ -30,3 +30,19 @@ describe('exploration and persistence',()=>{
   expect(filterStations(stations,emptySave(),'opera','R','PASSED','MADRID')).toEqual([]);
  });
 });
+
+describe('district exploration',()=>{
+ it('groups physical stations once and keeps unassigned stations in global totals',()=>{
+  const network=[{...stations[0],district:'Centro'},stations[1]];
+  const save=changeStatus(changeStatus(emptySave(),'a','UNLOCKED'),'b','UNLOCKED');
+  expect(statistics(network,save).districts).toEqual([{name:'Centro',total:1,unlocked:1}]);
+  expect(statistics(network,save).unlocked).toBe(2);
+  expect(filterStations(network,save,'','','LOCKED','','Centro')).toEqual([]);
+  const locked=changeStatus(save,'a','LOCKED');
+  expect(statistics(network,locked).districts[0].unlocked).toBe(0);
+  expect(filterStations(network,locked,'','','LOCKED','','Centro')).toEqual([network[0]]);
+ });
+});
+it.each([{theme:['dark']},{language:['es']},{stations:{a:{status:['UNLOCKED']}}}])('rejects array-valued save fields',fields=>{
+ expect(()=>parseSave(JSON.stringify({...emptySave(),...fields}),new Set(['a']))).toThrow();
+});
