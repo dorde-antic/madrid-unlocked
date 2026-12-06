@@ -2,8 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import maplibregl from 'maplibre-gl';
 import type {ExpressionSpecification,Map as MapType} from 'maplibre-gl';
 import type {Data,Save,Station} from '../../types';
+import type {Copy} from '../../locales';
 import 'maplibre-gl/dist/maplibre-gl.css';
-interface Props {data:Data;save:Save;selected:Station|undefined;visibleIds:string[];layers:{territories:boolean;tracks:boolean;districts:boolean};onSelect:(id:string)=>void;text:{mapError:string;mapLoading:string;retry:string}}
+interface Props {data:Data;save:Save;selected:Station|undefined;visibleIds:string[];layers:{territories:boolean;tracks:boolean;districts:boolean};onSelect:(id:string)=>void;text:Copy}
 const color:ExpressionSpecification=['match',['coalesce',['feature-state','status'],'LOCKED'],'UNLOCKED','#15976c','PASSED','#d28b19','#828b88'];
 export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,text}:Props){
  const container=useRef<HTMLDivElement>(null),map=useRef<MapType|null>(null),select=useRef(onSelect);
@@ -39,6 +40,21 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
   const timer=window.setTimeout(()=>{if(!m.isStyleLoaded())setError(true);},15000);
   return()=>{clearTimeout(timer);m.remove();map.current=null;};
  },[data,attempt]);
+ // MapLibre sets these labels when controls mount. Update them in place on language changes.
+ useEffect(()=>{
+  const m=map.current;
+  if(!m)return;
+  m.getCanvas().setAttribute('aria-label',text.mapTitle);
+  const controls=[
+   ['.maplibregl-ctrl-zoom-in',text.zoomIn],
+   ['.maplibregl-ctrl-zoom-out',text.zoomOut],
+   ['.maplibregl-ctrl-attrib-button',text.toggleAttribution]
+  ];
+  for(const [selector,label] of controls){
+   const element=m.getContainer().querySelector<HTMLElement>(selector);
+   if(element){element.title=label;element.setAttribute('aria-label',label);}
+  }
+ },[text,data,attempt]);
  useEffect(()=>{
   const m=map.current;if(!ready||!m)return;
   for(const s of data.network.stations)for(const source of ['stations','territories'])m.setFeatureState({source,id:s.id},{status:save.stations[s.id]?.status||'LOCKED',selected:s.id===selected?.id});
@@ -48,5 +64,5 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
   for(const id of ['station-points','station-halo','station-labels','territory-fill','territory-border'])m.setFilter(id,['in',['get','id'],['literal',visibleIds]]);
  },[ready,layers,visibleIds]);
  useEffect(()=>{if(ready&&selected)map.current?.easeTo({center:selected.coordinates,zoom:Math.max(map.current.getZoom(),14),duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});},[ready,selected]);
- return <><div className={`map-canvas ${save.theme==='dark'?'map-dark':''}`} ref={container} aria-label={save.language==='es'?'Mapa de exploración de Madrid':'Madrid exploration map'}/>{!ready&&!error&&<div className="map-message" role="status">{text.mapLoading}</div>}{error&&<div className="map-message" role="alert">{text.mapError} <button onClick={()=>setAttempt(a=>a+1)}>{text.retry}</button></div>}</>;
+ return <><div className={`map-canvas ${save.theme==='dark'?'map-dark':''}`} ref={container} aria-label={text.mapTitle}/>{!ready&&!error&&<div className="map-message" role="status">{text.mapLoading}</div>}{error&&<div className="map-message" role="alert">{text.mapError} <button onClick={()=>setAttempt(a=>a+1)}>{text.retry}</button></div>}</>;
 }

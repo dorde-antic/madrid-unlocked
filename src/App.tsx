@@ -94,8 +94,15 @@ function Explorer({data}:{data:Data}){
  </main>;
 }
 export default function App(){
+ const [startupLanguage]=useState<'es'|'en'>(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)??'null');
+   return saved?.version===1&&saved.language==='en'?'en':'es';
+  }catch{return 'es';}
+ });
+ const startupText=startupLanguage==='en'?en:es;
  const [data,setData]=useState<Data>(),[error,setError]=useState(false),[attempt,setAttempt]=useState(0);
  useEffect(()=>{const controller=new AbortController();setError(false);Promise.all(['network','territories','tracks','districts'].map(n=>fetch(`${import.meta.env.BASE_URL}data/${n}.json`,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}))).then(([network,territories,tracks,districts])=>setData({network,territories,tracks,districts})).catch(e=>{if(e.name!=='AbortError')setError(true);});return()=>controller.abort();},[attempt]);
- if(!data)return <main className="loading-screen"><MapPin size={40}/><h1>MADRID UNLOCKED</h1><p role="status">{error?es.loadError:es.loading}</p>{error&&<button onClick={()=>setAttempt(a=>a+1)}>{es.retry}</button>}</main>;
+ if(!data)return <main className="loading-screen" lang={startupLanguage}><MapPin size={40}/><h1>MADRID UNLOCKED</h1><p role="status">{error?startupText.loadError:startupText.loading}</p>{error&&<button onClick={()=>setAttempt(a=>a+1)}>{startupText.retry}</button>}</main>;
  return <Explorer data={data}/>;
 }

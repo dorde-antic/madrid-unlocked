@@ -50,6 +50,12 @@ The explorer now shows a bilingual neighborhood selector after district drill-do
 
 Verified in the localhost browser that unlocking SOL changed Centro from 0/17 to 1/17, survived reload, and returned to 0/17 after undo. In Centro with the Sol neighborhood and locked filter selected, unlocking SOL changed the neighborhood count from 0/3 to 1/3 and the results from three to two. Undo restored both counts. Checked English labels, cleared the district and restored Spanish. All 19 tests, lint, typecheck and production build passed. Mobile layout and map failure recovery remain open checks.
 
+## Startup localization and mobile acceptance
+
+Startup reads the saved v1 language before fetching station data. The loading screen, local-data error and retry action share that locale. Map canvas, zoom and attribution labels update when the user switches languages.
+
+Verified at a 390 × 844 browser viewport that English persisted after reload. Selected Centro, filtered to Sol and undiscovered stations, opened SOL, unlocked it, switched back to Spanish and restored its original status. The header count and button labels updated. All 19 tests, lint, typecheck and production build passed. A browser check forced the first network.json request to return HTTP 503. With a saved English preference, Retry restored the English explorer. With a fresh save, Reintentar restored the Spanish explorer. Physical-device touch testing remains open.
+
 ## Station name accents
 
 Restored Spanish accents in 56 station display names during offline preparation. Source aliases and station IDs are preserved. All 20 tests, lint, typecheck and production build passed.
