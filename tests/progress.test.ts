@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {emptySave,changeStatus,statistics,parseSave,filterStations} from '../src/lib/progress';
+import {areaProgress,emptySave,changeStatus,statistics,parseSave,filterStations} from '../src/lib/progress';
 import type {Station} from '../src/types';
 const stations:Station[]=[{id:'a',name:'ÓPERA',aliases:['ÓPERA'],sourceIds:['a'],coordinates:[-3.7,40.4],lines:['2','R'],municipality:'MADRID',municipalityCode:'079',district:null,neighborhood:null,area:100},{id:'b',name:'SOL',aliases:['SOL'],sourceIds:['b'],coordinates:[-3.7,40.4],lines:['2'],municipality:'MADRID',municipalityCode:'079',district:null,neighborhood:null,area:300}];
 describe('exploration and persistence',()=>{
@@ -45,4 +45,17 @@ describe('district exploration',()=>{
 });
 it.each([{theme:['dark']},{language:['es']},{stations:{a:{status:['UNLOCKED']}}}])('rejects array-valued save fields',fields=>{
  expect(()=>parseSave(JSON.stringify({...emptySave(),...fields}),new Set(['a']))).toThrow();
+});
+
+it('counts neighborhood progress within the selected district independently of the status filter',()=>{
+ const districtStations=[
+  {...stations[0],district:'Centro',neighborhood:'Palacio'},
+  {...stations[1],district:'Centro',neighborhood:'Palacio'},
+  {...stations[1],id:'unassigned',district:'Centro'}
+ ];
+ const network=[...districtStations,{...stations[1],id:'other',district:'Other',neighborhood:'Palacio'}];
+ const save=changeStatus(emptySave(),'a','UNLOCKED');
+ expect(areaProgress(districtStations,save,'neighborhood')).toEqual([{name:'Palacio',total:2,unlocked:1}]);
+ expect(filterStations(network,save,'','','LOCKED','','Centro','Palacio')).toEqual([districtStations[1]]);
+ expect(filterStations(network,save,'','','','','Centro')).toEqual(districtStations);
 });

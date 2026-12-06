@@ -20,24 +20,28 @@ export function changeStatus(save:Save,id:string,status:Status,now=new Date().to
  const discoveredAt=status==='UNLOCKED'?(previous?.discoveredAt||now):undefined;
  return {...save,stations:{...save.stations,[id]:{status,...(discoveredAt?{discoveredAt}:{})}}};
 }
+export function areaProgress(stations:Station[],save:Save,field:'district'|'neighborhood'){
+ const groups=new Map<string,{name:string;total:number;unlocked:number}>();
+ for(const station of stations){
+  const name=station[field];
+  if(!name)continue;
+  const group=groups.get(name)??{name,total:0,unlocked:0};
+  group.total++;
+  if(save.stations[station.id]?.status==='UNLOCKED')group.unlocked++;
+  groups.set(name,group);
+ }
+ return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+}
 export function statistics(stations:Station[],save:Save){
  const unlocked=stations.filter(s=>save.stations[s.id]?.status==='UNLOCKED');
  const passed=stations.filter(s=>save.stations[s.id]?.status==='PASSED').length;
  const totalArea=stations.reduce((sum,s)=>sum+s.area,0);
  const lineIds=[...new Set(stations.flatMap(s=>s.lines))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const lines=lineIds.map(id=>({id,total:stations.filter(s=>s.lines.includes(id)).length,unlocked:unlocked.filter(s=>s.lines.includes(id)).length}));
- const byDistrict=new Map<string,{name:string;total:number;unlocked:number}>();
- for(const station of stations){
-  if(!station.district)continue;
-  const district=byDistrict.get(station.district)??{name:station.district,total:0,unlocked:0};
-  district.total++;
-  if(save.stations[station.id]?.status==='UNLOCKED')district.unlocked++;
-  byDistrict.set(station.district,district);
- }
- const districts=[...byDistrict.values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));
+ const districts=areaProgress(stations,save,'district');
  return {districts,total:stations.length,unlocked:unlocked.length,passed,remaining:stations.length-unlocked.length-passed,percent:stations.length?100*unlocked.length/stations.length:0,coverage:totalArea?100*unlocked.reduce((sum,s)=>sum+s.area,0)/totalArea:0,lines,completed:lines.filter(l=>l.total===l.unlocked).length};
 }
-export function filterStations(stations:Station[],save:Save,query:string,line:string,status:string,municipality:string,district=''){
+export function filterStations(stations:Station[],save:Save,query:string,line:string,status:string,municipality:string,district='',neighborhood=''){
  const q=normalize(query);
- return stations.filter(s=>(!district||s.district===district)&&(!q||normalize(s.name).includes(q))&&(!line||s.lines.includes(line))&&(!status||(save.stations[s.id]?.status||'LOCKED')===status)&&(!municipality||s.municipality===municipality));
+ return stations.filter(s=>(!district||s.district===district)&&(!neighborhood||s.neighborhood===neighborhood)&&(!q||normalize(s.name).includes(q))&&(!line||s.lines.includes(line))&&(!status||(save.stations[s.id]?.status||'LOCKED')===status)&&(!municipality||s.municipality===municipality));
 }

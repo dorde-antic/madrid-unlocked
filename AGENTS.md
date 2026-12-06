@@ -19,3 +19,5 @@
 - Use HANDOVER.md for the reviewed baseline and outstanding checks. Update it when verification results or material limitations change.
 - Use `npm ci` with the committed lockfile and `npm run check` for the test, lint, typecheck and production build sequence.
 - Use `npm run data:prepare` to regenerate assets from the committed snapshot. Use `npm run data:fetch` only for an intentional source refresh, then review the raw data, generated output and provenance together.
+
+- Before reaching a session or context limit, update HANDOVER.md with completed work, verification results, and the next unfinished step.

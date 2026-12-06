@@ -35,3 +35,7 @@ Acceptance: clean install/check/build workflow, production subpath assets verifi
 ## District progress delivery
 
 Implemented station-based completion for districts with assigned stations, district drill-down and combined status filtering. Covered interchange counting, unassigned stations, reversing progress and array-valued import fields with regression tests. Tests, lint, typecheck and production build pass. Browser acceptance of the new panel is pending.
+
+## Neighborhood progress delivery
+
+Implemented district-scoped neighborhood counts and filtering with the existing save format. Verified unlock, reload and undo for district totals and live neighborhood counts with the locked filter in the desktop browser. Both language labels, filter cleanup and the automated check suite passed. Mobile acceptance remains open.

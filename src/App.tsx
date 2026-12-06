@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown,Download,Globe,MapPin,Menu,Moon,Search,Sun,TrainFront,Trash2,Upload,X,LockKeyhole,Footprints,Github,Layers} from 'lucide-react';
 import MetroMap from './features/map/MetroMap';
 import type {Data,Save,Status,Station} from './types';
-import {changeStatus,emptySave,filterStations,parseSave,statistics,STORAGE_KEY} from './lib/progress';
+import {areaProgress,changeStatus,emptySave,filterStations,parseSave,statistics,STORAGE_KEY} from './lib/progress';
 import {es,en} from './locales';
 const statuses:Status[]=['LOCKED','PASSED','UNLOCKED'];
 function Badge({id,data}:{id:string;data:Data}){return <span className="line-badge" style={{background:data.network.lines.find(l=>l.id===id)?.color}}>{id}</span>;}
@@ -12,12 +12,16 @@ function Explorer({data}:{data:Data}){
  const [save,setSave]=useState<Save>(initial.save),[blocked,setBlocked]=useState(initial.corrupt),[storageError,setStorageError]=useState(false);
  const [selectedId,setSelectedId]=useState<string>(),[panel,setPanel]=useState(()=>window.innerWidth>760),[tab,setTab]=useState<'explore'|'progress'>('explore');
  const [query,setQuery]=useState(''),[line,setLine]=useState(''),[status,setStatus]=useState(''),[city,setCity]=useState(''),[district,setDistrict]=useState('');
+ const [neighborhood,setNeighborhood]=useState('');
  const [layers,setLayers]=useState({territories:true,tracks:true,districts:false});
  const [message,setMessage]=useState<'importError'|'importSuccess'|null>(null),[confirmation,setConfirmation]=useState<'reset'|'import'|null>(null),[pending,setPending]=useState<Save>();
  const dialog=useRef<HTMLDialogElement>(null),importInput=useRef<HTMLInputElement>(null),details=useRef<HTMLElement>(null);
  const t=save.language==='es'?es:en;
  const stats=useMemo(()=>statistics(data.network.stations,save),[data,save]);
- const filtered=useMemo(()=>filterStations(data.network.stations,save,query,line,status,city,district),[data,save,query,line,status,city,district]);
+ const neighborhoods=useMemo(()=>areaProgress(
+  data.network.stations.filter(station=>station.district===district),save,'neighborhood'
+ ),[data,district,save]);
+ const filtered=useMemo(()=>filterStations(data.network.stations,save,query,line,status,city,district,neighborhood),[data,save,query,line,status,city,district,neighborhood]);
  const visibleIds=useMemo(()=>filtered.map(s=>s.id),[filtered]);
  const selected=data.network.stations.find(s=>s.id===selectedId);
  const currentStatus=selected?(save.stations[selected.id]?.status||'LOCKED'):'LOCKED';
@@ -31,7 +35,8 @@ function Explorer({data}:{data:Data}){
  function exportSave(){const url=URL.createObjectURL(new Blob([JSON.stringify(save,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`madrid-unlocked-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  async function importSave(file:File|undefined){if(!file)return;try{if(file.size>2_000_000)throw Error();setPending(parseSave(await file.text(),knownIds));setConfirmation('import');setMessage(null);}catch{setMessage('importError');}finally{if(importInput.current)importInput.current.value='';}}
  function confirm(){if(confirmation==='reset'){setSave(s=>({...s,stations:{}}));setMessage(null);}else if(pending){setSave(pending);setMessage('importSuccess');}setBlocked(false);setPending(undefined);setConfirmation(null);}
- function clearFilters(){setQuery('');setLine('');setStatus('');setCity('');setDistrict('');}
+ function clearDistrict(){setDistrict('');setNeighborhood('');}
+ function clearFilters(){setQuery('');setLine('');setStatus('');setCity('');clearDistrict();}
  return <main className="app-shell">
   <MetroMap data={data} save={save} selected={selected} visibleIds={visibleIds} layers={layers} onSelect={select} text={t}/>
   <header className="topbar">
@@ -48,7 +53,13 @@ function Explorer({data}:{data:Data}){
      <div className="search-block"><label className="search-box"><Search size={18}/><input aria-label={t.search} placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label={t.clear} onClick={()=>setQuery('')}><X size={15}/></button>}</label>
       <div className="filter-grid"><label className="select-wrap"><select aria-label={t.filterLine} value={line} onChange={e=>setLine(e.target.value)}><option value="">{t.allLines}</option>{data.network.lines.map(l=><option key={l.id} value={l.id}>{l.id==='R'?'R':`L${l.id}`}</option>)}</select><ChevronDown size={14}/></label><label className="select-wrap"><select aria-label={t.filterStatus} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{t.allStates}</option>{statuses.map(s=><option key={s} value={s}>{t[s]}</option>)}</select><ChevronDown size={14}/></label></div>
       <label className="select-wrap city-select"><select aria-label={t.filterCity} value={city} onChange={e=>setCity(e.target.value)}><option value="">{t.allCities}</option>{[...new Set(data.network.stations.map(s=>s.municipality))].sort().map(m=><option key={m}>{m}</option>)}</select><ChevronDown size={14}/></label>
-      {district&&<button className="district-filter" onClick={()=>setDistrict('')} aria-label={t.removeDistrict+' '+district}>{district}<X size={15}/></button>}
+      {district&&<button className="district-filter" onClick={clearDistrict} aria-label={t.removeDistrict+' '+district}>{district}<X size={15}/></button>}
+      {district&&neighborhoods.length>0&&<label className="select-wrap city-select">
+       <select aria-label={t.filterNeighborhood} value={neighborhood} onChange={event=>setNeighborhood(event.target.value)}>
+        <option value="">{t.allNeighborhoods}</option>
+        {neighborhoods.map(group=><option key={group.name} value={group.name}>{group.name} · {group.unlocked}/{group.total} {t.discoveredStations}</option>)}
+       </select><ChevronDown size={14}/>
+      </label>}
      </div>
      <div className="results-heading"><span>{filtered.length} {t.results}</span>{(query||line||status||city||district)&&<button className="text-button" onClick={clearFilters}>{t.clear}</button>}</div>
      <div className="station-list">{filtered.length?filtered.map(s=><button key={s.id} className={`station-result ${selectedId===s.id?'selected':''}`} onClick={()=>selectFromList(s)}><span className={`status-dot ${(save.stations[s.id]?.status||'LOCKED').toLowerCase()}`}/><span className="result-name">{s.name}<small>{s.neighborhood||s.municipality}</small></span><span className="badges">{s.lines.map(id=><Badge key={id} id={id} data={data}/>)}</span><span className="sr-only">{t[save.stations[s.id]?.status||'LOCKED']}</span></button>):<p className="empty-results">{t.noResults}</p>}</div>
