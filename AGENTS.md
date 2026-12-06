@@ -13,3 +13,9 @@
 - Small, testable phases: run tests, lint, typecheck and production build after each major phase. Test actual geospatial invariants and domain behavior. Keep IMPLEMENTATION_PLAN.md accurate.
 - GitHub Pages builds must support repository subpaths. Do not push or publish without explicit user approval.
 - Defer achievements, journeys, timelines, images, Cercanías, Metro Ligero and POIs until core MVP is complete.
+
+## Working in this repository
+
+- Use HANDOVER.md for the reviewed baseline and outstanding checks. Update it when verification results or material limitations change.
+- Use `npm ci` with the committed lockfile and `npm run check` for the test, lint, typecheck and production build sequence.
+- Use `npm run data:prepare` to regenerate assets from the committed snapshot. Use `npm run data:fetch` only for an intentional source refresh, then review the raw data, generated output and provenance together.

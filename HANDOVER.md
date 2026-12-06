@@ -1,0 +1,42 @@
+# Madrid Unlocked handover
+
+Reviewed 6 December 2026 on a clean checkout of main at `a85b7ec`. The local origin/main reference pointed to the same commit. This review used the committed snapshot.
+
+## Purpose and history
+
+Madrid Unlocked is a personal Metro exploration map. Passing through a station records a visit. Entering or leaving at street level unlocks its game territory. The README describes both the current experience and longer-term ambitions.
+
+| Commit | Contribution |
+| --- | --- |
+| 0387333 through 348ce44 | Initial repository, project description and logo |
+| 3a8bf48 | Vite application foundation and project conventions |
+| f648cbd | Official source snapshot and offline data preparation |
+| a85b7ec | Map, exploration interface and local progress experience |
+
+## What exists
+
+| Area | State at the reviewed commit |
+| --- | --- |
+| Data | The fetch script retrieves official source data. The separate preparation script groups line-specific records, retains aliases and IDs, assigns administrative names by point-in-polygon and builds radius-limited Voronoi polygons in EPSG:25830. It writes four WGS84 runtime assets under public/data. |
+| Map | MetroMap loads OpenFreeMap Positron and overlays tracks, stations, territories and optional district boundaries. Selection recenters the camera. Progress and selection use feature state. Runtime data loading uses local JSON and the basemap requires network access. |
+| Interface | App.tsx owns selection, filters, progress, display preferences and file actions. The desktop explorer and mobile detail sheet support station selection. Spanish and English dictionaries, CSS themes, focus styling and reduced-motion handling are present. Browser acceptance is pending. |
+| Progress | src/lib/progress.ts implements reversible states, first-unlock timestamps, search, global area coverage and per-line station counts. A return to PASSED or LOCKED clears the timestamp. A versioned save includes progress, language and theme. Import and reset require confirmation. |
+| Delivery | Vite accepts BASE_PATH and runtime fetches use BASE_URL. No Pages workflow is tracked. README lacks setup, verification, data-refresh instructions and a clear separation of application and dataset licenses. IMPLEMENTATION_PLAN.md lists acceptance criteria without completion status. |
+
+District and neighborhood names appear in station details. Aggregate progress by district or neighborhood remains a README roadmap item. Achievements, journey history, timelines, images, other transit networks and POIs remain deferred.
+
+## Verification record
+
+- Parsed the committed runtime JSON. The snapshot contains 293 raw station records, 291 retained source IDs, 240 physical stations, 240 territories, 13 lines, 560 track features and 21 districts. The two excluded records are documented in network metadata. The source update date is 29 May 2026 and the recorded retrieval date is 6 December 2026.
+- Recomputed the SHA-256 hashes for stations, segments, districts and neighborhoods. All four matched network metadata. Confirmed unique station IDs and equality of station and territory ID sets.
+- Ran dependency-free smoke checks against the actual TypeScript progress module with bundled Node 24.22.3. Unlocking SOL counted once globally and on each associated line. Save round-trip, accent-insensitive search and zero unlocked coverage after changing SOL to PASSED passed.
+- A clean install was attempted. npm was unavailable on PATH, dependencies were absent and the npm registry failed DNS resolution. Vitest, ESLint, TypeScript, Vite production output and browser rendering remain unverified in this checkout. The existing suites cover geography, state transitions, interchange counts, filters and several invalid import cases.
+
+## Findings and proposed order of work
+
+1. **Establish the executable baseline.** With npm and package access, run `npm ci`, `npm run check`, then `BASE_PATH=/madrid-unlocked/ npm run build`. Serve that build under the matching prefix. Check the four JSON requests, map tiles, labels and attribution. Exercise one unlock, reload, export/import and reset cancellation on desktop and mobile.
+2. **Tighten save validation.** Reproduced in parseSave: a JSON theme value of `["dark"]` passes validation and is returned as an array. Language and station status use the same string coercion. An array-valued language can reach the header’s toUpperCase call and interrupt rendering. Require primitive enum values and add regression cases covering rejection before replacement.
+3. **Verify map failure recovery.** In MetroMap.tsx the constructor runs before the error listener is attached. A synchronous WebGL initialization exception bypasses the retry UI. After initial load every map error sets a persistent banner that only a new load clears. Exercise unavailable WebGL, initial style failure and a transient tile failure separately.
+4. **Complete localization and accessibility checks.** App.tsx always renders initial loading and local-data failure text in Spanish, including for a returning English user. Check keyboard focus after closing station details, map-control localization, mobile overlays, contrast and reduced motion in a browser.
+5. **Close delivery gaps.** Document local commands, the data transformation and license links, and record phase acceptance in IMPLEMENTATION_PLAN.md. Add Pages CI after the subpath smoke check. Keep publication subject to explicit approval.
+
