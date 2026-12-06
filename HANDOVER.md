@@ -49,3 +49,7 @@ The installed dependencies now allow the full check command to run. The baseline
 The explorer now shows a bilingual neighborhood selector after district drill-down. Counts use all stations assigned to each neighborhood within the chosen district. Status and search filters narrow the map and results independently. Clearing or changing the district clears the neighborhood selection.
 
 Verified in the localhost browser that unlocking SOL changed Centro from 0/17 to 1/17, survived reload, and returned to 0/17 after undo. In Centro with the Sol neighborhood and locked filter selected, unlocking SOL changed the neighborhood count from 0/3 to 1/3 and the results from three to two. Undo restored both counts. Checked English labels, cleared the district and restored Spanish. All 19 tests, lint, typecheck and production build passed. Mobile layout and map failure recovery remain open checks.
+
+## Station name accents
+
+Restored Spanish accents in 56 station display names during offline preparation. Source aliases and station IDs are preserved. All 20 tests, lint, typecheck and production build passed.

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {area, booleanPointInPolygon, booleanValid, featureCollection, intersect, point, bbox} from '@turf/turf';
 import type {FeatureCollection, Polygon} from 'geojson';
 import proj4 from 'proj4';
-const network=JSON.parse(readFileSync('public/data/network.json','utf8')) as {stations:{id:string;name:string;sourceIds:string[];lines:string[];coordinates:[number,number];area:number}[]};
+const network=JSON.parse(readFileSync('public/data/network.json','utf8')) as {stations:{id:string;name:string;aliases:string[];sourceIds:string[];lines:string[];coordinates:[number,number];area:number}[]};
 const territories=JSON.parse(readFileSync('public/data/territories.json','utf8')) as FeatureCollection<Polygon>;
 describe('official network and projected territories',()=>{
  it('groups official interchange records, retaining aliases',()=>{
@@ -11,6 +11,10 @@ describe('official network and projected territories',()=>{
   expect(network.stations.find(s=>s.name==='SOL')?.lines).toEqual(['1','2','3']);
   expect(network.stations.find(s=>s.id==='metro-50')?.name).toContain('NOVICIADO');
   expect(network.stations.flatMap(s=>s.sourceIds)).toHaveLength(291);
+ });
+ it('restores display accents while retaining the source spelling',()=>{
+  expect(network.stations.find(s=>s.aliases.includes('GRAN VIA'))?.name).toBe('GRAN VÍA');
+  expect(network.stations.find(s=>s.aliases.includes('NUÑEZ DE BALBOA'))?.name).toBe('NÚÑEZ DE BALBOA');
  });
  it('has a valid owned cell containing each station, within the projected radius',()=>{
   expect(territories.features).toHaveLength(network.stations.length);

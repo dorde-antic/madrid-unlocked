@@ -4,6 +4,8 @@ import {Delaunay} from 'd3-delaunay';
 import proj4 from 'proj4';
 import {feature} from 'topojson-client';
 import {polygon, featureCollection, intersect, area, booleanPointInPolygon, point} from '@turf/turf';
+// Spanish display spellings. Keep CRTM DENOMINACION verbatim in aliases.
+const stationLabels = JSON.parse(await readFile(new URL('./station-labels.json', import.meta.url), 'utf8'));
 const read = async name => JSON.parse(await readFile(`data/raw/${name}.json`, 'utf8'));
 const utm = '+proj=utm +zone=30 +ellps=GRS80 +units=m +no_defs';
 const wgs = xy => proj4(utm, 'EPSG:4326', xy).map(n=>Number(n.toFixed(8)));
@@ -48,7 +50,7 @@ const stations = [...groups.entries()].sort((a,b)=>Number(a[0])-Number(b[0])).ma
   if(!municipality) throw new Error(`Missing municipality ${key}`);
   const neighborhood=boundaries.neighborhoods.features.find(f=>booleanPointInPolygon(point(coordinates),f));
   const district=boundaries.districts.features.find(f=>booleanPointInPolygon(point(coordinates),f));
-  return {id:`metro-${key}`,name:aliases.length>1 ? [a.DENOMINACION,...aliases.filter(n=>n!==a.DENOMINACION)].join(' / ') : a.DENOMINACION,aliases,sourceIds:records.map(f=>f.attributes.IDESTACION).sort(),coordinates,projected:[representative.geometry.x,representative.geometry.y],lines,municipality,municipalityCode:a.CODIGOMUNICIPIO,district:district?.properties.NOMBRE || null,neighborhood:neighborhood?.properties.NOMBRE || null};
+  return {id:`metro-${key}`,name:[a.DENOMINACION,...aliases.filter(n=>n!==a.DENOMINACION)].map(alias=>stationLabels[alias] ?? alias).join(' / '),aliases,sourceIds:records.map(f=>f.attributes.IDESTACION).sort(),coordinates,projected:[representative.geometry.x,representative.geometry.y],lines,municipality,municipalityCode:a.CODIGOMUNICIPIO,district:district?.properties.NOMBRE || null,neighborhood:neighborhood?.properties.NOMBRE || null};
 });
 const positions=stations.map(s=>s.projected);
 if(new Set(positions.map(p=>p.join(','))).size!==positions.length) throw new Error('Duplicate physical coordinates');

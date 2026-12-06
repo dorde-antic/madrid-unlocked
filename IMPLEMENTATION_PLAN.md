@@ -39,3 +39,7 @@ Implemented station-based completion for districts with assigned stations, distr
 ## Neighborhood progress delivery
 
 Implemented district-scoped neighborhood counts and filtering with the existing save format. Verified unlock, reload and undo for district totals and live neighborhood counts with the locked filter in the desktop browser. Both language labels, filter cleanup and the automated check suite passed. Mobile acceptance remains open.
+
+## Station name accents
+
+Restored Spanish accents in 56 station display names during offline preparation. Source aliases and station IDs are preserved. All 20 tests, lint, typecheck and production build passed.
