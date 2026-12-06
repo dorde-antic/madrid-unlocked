@@ -72,3 +72,18 @@ pass. Checked generated HTML JS/CSS paths, the bundled /madrid-unlocked/data/
 fetch prefix, and all four production JSON assets. GitHub-hosted execution and the
 live URL remain unverified until the user enables Pages and approves pushing.
 No push or deployment was performed. Mobile and map-failure checks remain open.
+
+## Map failure recovery
+
+Caught synchronous map-constructor failures so WebGL startup failures do not crash
+the explorer. Added retry cleanup, a guard against stale callbacks, handling for
+WebGL context loss/restoration, and automatic banner clearing after successful
+source loading followed by idle. Layer-setup exceptions show the retry state.
+Retry recreates only the map; parent-held selection, filters and progress survive.
+Spanish/English error guidance explains that station search, state changes and
+export remain available through the panel.
+
+All 22 tests, lint, typecheck and production build pass. New recovery tests cover
+idle without successful data and another failure interrupting recovery. Actual
+browser fault injection for WebGL and remote tile outages remains to be verified;
+the automated recovery tests do not exercise a real graphics context. No push.

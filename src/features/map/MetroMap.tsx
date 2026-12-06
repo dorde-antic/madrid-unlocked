@@ -4,6 +4,7 @@ import type {ExpressionSpecification,Map as MapType} from 'maplibre-gl';
 import type {Data,Save,Station} from '../../types';
 import type {Copy} from '../../locales';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import {createRecovery} from './recovery';
 interface Props {data:Data;save:Save;selected:Station|undefined;visibleIds:string[];layers:{territories:boolean;tracks:boolean;districts:boolean};onSelect:(id:string)=>void;text:Copy}
 const color:ExpressionSpecification=['match',['coalesce',['feature-state','status'],'LOCKED'],'UNLOCKED','#15976c','PASSED','#d28b19','#828b88'];
 export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,text}:Props){
@@ -13,12 +14,24 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
  useEffect(()=>{
   if(!container.current)return;
   setReady(false);setError(false);
-  const m=new maplibregl.Map({container:container.current,style:'https://tiles.openfreemap.org/styles/positron',center:[-3.7038,40.421],zoom:12.3,minZoom:9,maxZoom:18,attributionControl:{compact:true},canvasContextAttributes:{antialias:true}});
+  let m:MapType;
+  try {m=new maplibregl.Map({container:container.current,style:'https://tiles.openfreemap.org/styles/positron',center:[-3.7038,40.421],zoom:12.3,minZoom:9,maxZoom:18,attributionControl:{compact:true},canvasContextAttributes:{antialias:true}});
+  } catch {setError(true);container.current.replaceChildren();return;}
+  let disposed=false;
+  const recovery=createRecovery(()=>{if(!disposed)setError(true);},()=>{if(!disposed)setError(false);});
   map.current=m;
   m.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');
   m.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-right');
-  m.on('error',()=>setError(true));
+  m.on('error',recovery.error);
+  m.on('sourcedata',e=>{if(e.isSourceLoaded)recovery.data();});
+  m.on('idle',recovery.idle);
+  const contextLost=(event:Event)=>{event.preventDefault();recovery.error();};
+  const contextRestored=()=>{recovery.data();m.triggerRepaint();};
+  m.getCanvas().addEventListener('webglcontextlost',contextLost);
+  m.getCanvas().addEventListener('webglcontextrestored',contextRestored);
   m.on('load',()=>{
+   if(disposed)return;
+   try {
    m.addSource('territories',{type:'geojson',promoteId:'id',data:data.territories});
    m.addSource('stations',{type:'geojson',promoteId:'id',data:{type:'FeatureCollection',features:data.network.stations.map(s=>({type:'Feature',id:s.id,properties:{id:s.id,name:s.name},geometry:{type:'Point',coordinates:s.coordinates}}))}});
    m.addSource('tracks',{type:'geojson',data:data.tracks});
@@ -36,9 +49,10 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
     m.on('mouseenter',layer,()=>{m.getCanvas().style.cursor='pointer';});m.on('mouseleave',layer,()=>{m.getCanvas().style.cursor='';});
    }
    setReady(true);setError(false);
+   } catch {setReady(false);recovery.error();}
   });
-  const timer=window.setTimeout(()=>{if(!m.isStyleLoaded())setError(true);},15000);
-  return()=>{clearTimeout(timer);m.remove();map.current=null;};
+  const timer=window.setTimeout(()=>{if(!disposed&&!m.isStyleLoaded())setError(true);},15000);
+  return()=>{disposed=true;clearTimeout(timer);m.getCanvas().removeEventListener('webglcontextlost',contextLost);m.getCanvas().removeEventListener('webglcontextrestored',contextRestored);m.remove();map.current=null;};
  },[data,attempt]);
  // MapLibre sets these labels when controls mount. Update them in place on language changes.
  useEffect(()=>{
@@ -64,5 +78,5 @@ export default function MetroMap({data,save,selected,visibleIds,layers,onSelect,
   for(const id of ['station-points','station-halo','station-labels','territory-fill','territory-border'])m.setFilter(id,['in',['get','id'],['literal',visibleIds]]);
  },[ready,layers,visibleIds]);
  useEffect(()=>{if(ready&&selected)map.current?.easeTo({center:selected.coordinates,zoom:Math.max(map.current.getZoom(),14),duration:window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});},[ready,selected]);
- return <><div className={`map-canvas ${save.theme==='dark'?'map-dark':''}`} ref={container} aria-label={text.mapTitle}/>{!ready&&!error&&<div className="map-message" role="status">{text.mapLoading}</div>}{error&&<div className="map-message" role="alert">{text.mapError} <button onClick={()=>setAttempt(a=>a+1)}>{text.retry}</button></div>}</>;
+ return <><div className={`map-canvas ${save.theme==='dark'?'map-dark':''}`} ref={container} aria-label={text.mapTitle}/>{!ready&&!error&&<div className="map-message" role="status">{text.mapLoading}</div>}{error&&<div className="map-message" role="alert"><span>{text.mapError} {text.mapFallback}</span> <button onClick={()=>{setReady(false);setAttempt(a=>a+1);}}>{text.retry}</button></div>}</>;
 }

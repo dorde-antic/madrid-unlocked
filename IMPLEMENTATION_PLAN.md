@@ -57,3 +57,10 @@ runs the complete check sequence with BASE_PATH=/madrid-unlocked/ and publishes
 dist only after success. All 20 tests, lint, typecheck and the prefixed production
 build passed locally; generated asset paths and bundled data were verified.
 Live GitHub Actions deployment is pending Pages enablement and an approved push.
+
+## Map recovery implementation
+
+Implemented guarded initialization, retry, context loss/restoration handling and
+transient loading-error recovery, with bilingual fallback guidance. All 22 tests,
+lint, typecheck and production build pass. Browser fault-injection acceptance for
+WebGL and tile failures remains open.
