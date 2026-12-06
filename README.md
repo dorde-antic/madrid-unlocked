@@ -97,3 +97,31 @@ Madrid Unlocked is an independent, unofficial project and is not affiliated with
 <p align="center">
   Made with 💚 in Madrid.
 </p>
+
+## GitHub Pages deployment
+
+The Pages workflow in `.github/workflows/deploy.yml` installs locked dependencies,
+then runs tests, lint, type checking and a production build. It publishes only
+`dist`, using `BASE_PATH=/madrid-unlocked/` for the repository URL.
+
+1. In GitHub, open **Settings → Pages → Build and deployment**, and select
+   **GitHub Actions** as the source.
+2. Review and push the workflow to `main` when ready to publish. Future pushes to
+   `main` deploy automatically after checks pass. You can also run the workflow
+   manually from the Actions tab on `main`.
+3. The deployment job links to the published site:
+   https://dorde-antic.github.io/madrid-unlocked/
+
+To verify the same build locally:
+
+```sh
+npm ci
+BASE_PATH=/madrid-unlocked/ npm run check
+BASE_PATH=/madrid-unlocked/ npx vite preview
+```
+
+Open `http://localhost:4173/madrid-unlocked/`. Ordinary development with
+`npm run dev` continues to use `/`. If the repository name or hosting path changes,
+update `BASE_PATH` in the workflow. No API keys or extra deployment secrets are
+required; deployment uses GitHub's built-in token. The Metro snapshot is bundled;
+the OpenFreeMap basemap still needs an internet connection.

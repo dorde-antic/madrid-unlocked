@@ -59,3 +59,16 @@ Verified at a 390 × 844 browser viewport that English persisted after reload. S
 ## Station name accents
 
 Restored Spanish accents in 56 station display names during offline preparation. Source aliases and station IDs are preserved. All 20 tests, lint, typecheck and production build passed.
+
+## GitHub Pages preparation
+
+Added `.github/workflows/deploy.yml` for pushes to main and manual runs. The build
+job uses Node 22, npm ci and npm run check with BASE_PATH=/madrid-unlocked/; the
+separate deployment job publishes the dist artifact through the github-pages
+environment. README includes enabling Pages and local preview instructions.
+
+Verified locally: all 20 tests, ESLint, TypeScript and the prefixed production build
+pass. Checked generated HTML JS/CSS paths, the bundled /madrid-unlocked/data/
+fetch prefix, and all four production JSON assets. GitHub-hosted execution and the
+live URL remain unverified until the user enables Pages and approves pushing.
+No push or deployment was performed. Mobile and map-failure checks remain open.

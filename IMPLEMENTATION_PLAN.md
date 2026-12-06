@@ -49,3 +49,11 @@ Completed startup and map-control localization. Verified saved English after rel
 Restored Spanish accents in 56 station display names during offline preparation. Source aliases and station IDs are preserved. All 20 tests, lint, typecheck and production build passed.
 
 Verified recovery from a simulated startup data failure through the retry button in both English and Spanish.
+
+## GitHub Pages preparation
+
+Deployment workflow and README setup instructions are implemented. The workflow
+runs the complete check sequence with BASE_PATH=/madrid-unlocked/ and publishes
+dist only after success. All 20 tests, lint, typecheck and the prefixed production
+build passed locally; generated asset paths and bundled data were verified.
+Live GitHub Actions deployment is pending Pages enablement and an approved push.
