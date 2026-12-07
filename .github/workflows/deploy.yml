@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      BASE_PATH: /madrid-unlocked/
+      BASE_PATH: /
     steps:
       - name: Checkout
         uses: actions/checkout@v6
