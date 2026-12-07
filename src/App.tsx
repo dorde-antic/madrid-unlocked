@@ -10,7 +10,7 @@ function Explorer({data}:{data:Data}){
  const knownIds=useMemo(()=>new Set(data.network.stations.map(s=>s.id)),[data]);
  const [initial]=useState(()=>{try{const raw=localStorage.getItem(STORAGE_KEY);return {save:raw?parseSave(raw,knownIds):emptySave(),corrupt:false};}catch{return {save:emptySave(),corrupt:true};}});
  const [save,setSave]=useState<Save>(initial.save),[blocked,setBlocked]=useState(initial.corrupt),[storageError,setStorageError]=useState(false);
- const [selectedId,setSelectedId]=useState<string>(),[panel,setPanel]=useState(()=>window.innerWidth>760),[tab,setTab]=useState<'explore'|'progress'>('explore');
+ const [selectedId,setSelectedId]=useState<string>(),[panel,setPanel]=useState(true),[tab,setTab]=useState<'explore'|'progress'>('progress');
  const [query,setQuery]=useState(''),[line,setLine]=useState(''),[status,setStatus]=useState(''),[city,setCity]=useState(''),[district,setDistrict]=useState('');
  const [cameraTarget,setCameraTarget]=useState<Station>();
  const [neighborhood,setNeighborhood]=useState('');
@@ -79,7 +79,7 @@ function Explorer({data}:{data:Data}){
   </header>
   {(blocked||storageError||message)&&<div className="notice" role={message==='importSuccess'?'status':'alert'}>{blocked?t.corrupt:storageError?t.storageError:message?t[message]:''}{message&&!blocked&&!storageError&&<button className="icon-button" aria-label={t.close} onClick={()=>setMessage(null)}><X size={16}/></button>}</div>}
   {panel?<aside id="explorer-panel" className="explorer-panel" aria-label={t.explore} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();closePanel();}}}>
-   <div className="panel-tabs"><button aria-pressed={tab==='explore'} className={tab==='explore'?'active':''} onClick={()=>setTab('explore')}><Search size={16}/>{t.explore}</button><button aria-pressed={tab==='progress'} className={tab==='progress'?'active':''} onClick={()=>setTab('progress')}><Footprints size={16}/>{t.progress}</button><button className="icon-button collapse" aria-label={t.close} onClick={closePanel}><X size={17}/></button></div>
+   <div className="panel-tabs"><button aria-pressed={tab==='progress'} className={tab==='progress'?'active':''} onClick={()=>setTab('progress')}><Footprints size={16}/>{t.progress}</button><button aria-pressed={tab==='explore'} className={tab==='explore'?'active':''} onClick={()=>setTab('explore')}><Search size={16}/>{t.explore}</button><button className="icon-button collapse" aria-label={t.close} onClick={closePanel}><X size={17}/></button></div>
    <div className="panel-scroll">
     {tab==='explore'?<>
      <div className="search-block"><label className="search-box"><Search size={18}/><input ref={searchInput} aria-label={t.search} placeholder={t.search} value={query} onChange={e=>setQuery(e.target.value)}/>{query&&<button aria-label={t.clear} onClick={()=>{setQuery('');searchInput.current?.focus();}}><X size={15}/></button>}</label>
